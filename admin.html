@@ -503,6 +503,7 @@
     }
     .invitados-row:last-child { border-bottom: none; }
     .invitados-row:hover { background: #fdf6f2; }
+    .invitados-row--novio { background: #fdf8f3; border-left: 3px solid var(--peach); }
 
     .invitados-lado-chip {
       font-size: .72rem; padding: .15rem .55rem; border-radius: 12px;
@@ -1220,9 +1221,10 @@
       if (state.filter === 'cesar')     filtered = all.filter(i => i.lado === 'cesar');
       if (state.filter === 'con-ninos') filtered = all.filter(i => i.ninos?.length);
 
-      const sorted = [...filtered].sort((a, b) =>
-        a.lado === b.lado ? a.nombre.localeCompare(b.nombre) : a.lado.localeCompare(b.lado)
-      );
+      const sorted = [...filtered].sort((a, b) => {
+        if (!!a.esNovio !== !!b.esNovio) return a.esNovio ? -1 : 1;
+        return a.lado === b.lado ? a.nombre.localeCompare(b.nombre) : a.lado.localeCompare(b.lado);
+      });
 
       const container = root.querySelector('[data-role="list"]');
       container.innerHTML = sorted.map(inv => {
@@ -1231,8 +1233,8 @@
         const ninosHtml = inv.ninos?.length
           ? `<div class="ninos-chips">${inv.ninos.map(n => `<span class="nino-chip">${n.nombre}${n.edad ? ` (${n.edad})` : ''}</span>`).join('')}</div>`
           : '—';
-        return `<div class="invitados-row" data-id="${inv.id}">
-          <div class="envio-nombre">${inv.nombre}</div>
+        return `<div class="invitados-row ${inv.esNovio ? 'invitados-row--novio' : ''}" data-id="${inv.id}">
+          <div class="envio-nombre">${inv.esNovio ? '💍 ' : ''}${inv.nombre}</div>
           <div class="envio-nota">${inv.acompanante || '—'}</div>
           <div>${ninosHtml}</div>
           <div class="envio-nota">${inv.nota || '—'}</div>
