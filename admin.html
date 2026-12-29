@@ -458,7 +458,7 @@
       .budget-fecha { display: none; }
     }
 
-    /* ── Envíos ── */
+    /* ── Invitados (lista definitiva) ── */
     .envios-stats {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -474,18 +474,9 @@
     }
     .envios-stat__num.sent { color: var(--sage); }
     .envios-stat__num.conf { color: var(--rust); }
-    .envios-stat__num.pct  { color: var(--rust); font-size: 1.6rem; }
     .envios-stat__label {
       font-size: .7rem; text-transform: uppercase;
       letter-spacing: .1em; color: var(--text-muted); margin-top: .3rem;
-    }
-    .progress-envios {
-      height: 8px; background: var(--border); border-radius: 4px;
-      margin-bottom: 1.75rem; overflow: hidden;
-    }
-    .progress-envios__bar {
-      height: 100%; background: var(--sage); border-radius: 4px;
-      transition: width .4s ease;
     }
     .envios-filters { display: flex; gap: .5rem; margin-bottom: 1rem; flex-wrap: wrap; }
 
@@ -496,7 +487,7 @@
     }
     .invitados-table-header {
       display: grid;
-      grid-template-columns: 2fr 1.4fr 100px 100px 100px 40px;
+      grid-template-columns: 1.3fr 1.1fr 1.6fr 1fr 90px 36px;
       gap: .75rem; padding: .75rem 1.25rem;
       background: var(--bg); border-bottom: 1px solid var(--border);
       font-size: .7rem; font-weight: 600; text-transform: uppercase;
@@ -504,16 +495,14 @@
     }
     .invitados-row {
       display: grid;
-      grid-template-columns: 2fr 1.4fr 100px 100px 100px 40px;
+      grid-template-columns: 1.3fr 1.1fr 1.6fr 1fr 90px 36px;
       gap: .75rem; align-items: center;
-      padding: .55rem 1.25rem; border-bottom: 1px solid var(--border);
+      padding: .65rem 1.25rem; border-bottom: 1px solid var(--border);
       transition: background .15s;
       animation: fadeIn .25s ease both;
     }
     .invitados-row:last-child { border-bottom: none; }
     .invitados-row:hover { background: #fdf6f2; }
-    .invitados-row.sent { background: #f7fbf6; }
-    .invitados-row.confirmed { border-left: 3px solid var(--rust); }
 
     .invitados-lado-chip {
       font-size: .72rem; padding: .15rem .55rem; border-radius: 12px;
@@ -522,12 +511,15 @@
     .invitados-lado-chip--lissette { background: #e8f5e9; color: #2e7d32; }
     .invitados-lado-chip--cesar    { background: #f3e5f5; color: #6a1b9a; }
 
-    .invitados-cb { width: 18px; height: 18px; cursor: pointer; justify-self: center; }
-    .invitados-cb.envio-check   { accent-color: var(--sage); }
-    .invitados-cb.confirm-check { accent-color: var(--rust); }
-
-    .envio-nombre { font-size: .88rem; color: var(--text); }
+    .envio-nombre { font-size: .88rem; color: var(--text); font-weight: 500; }
     .envio-nota   { font-size: .8rem; color: var(--text-muted); }
+
+    .ninos-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+    .nino-chip {
+      font-size: .7rem; padding: .12rem .5rem; border-radius: 10px;
+      background: var(--bg); color: var(--text-muted); white-space: nowrap;
+    }
+
     .envio-del  {
       background: none; border: none; color: #ddd; font-size: 1rem;
       cursor: pointer; padding: 0 .2rem; line-height: 1;
@@ -538,15 +530,16 @@
     @media (max-width: 700px) {
       .invitados-table-header { display: none; }
       .invitados-row {
-        grid-template-columns: 1fr auto auto 24px;
-        grid-template-rows: auto auto;
+        grid-template-columns: 1fr 24px;
+        grid-template-rows: auto auto auto auto;
+        row-gap: .25rem;
       }
-      .invitados-row > :nth-child(2) { display: none; }
-      .envio-nombre { grid-column: 1 / 3; }
-      .invitados-lado-chip { grid-column: 1; }
-      .invitados-cb.envio-check   { grid-column: 2; }
-      .invitados-cb.confirm-check { grid-column: 3; }
-      .envio-del { grid-column: 4; grid-row: 1; }
+      .envio-nombre { grid-column: 1; grid-row: 1; }
+      .envio-del    { grid-column: 2; grid-row: 1; }
+      .invitados-row > :nth-child(2),
+      .invitados-row > :nth-child(3),
+      .invitados-row > :nth-child(4) { grid-column: 1 / 3; font-size: .78rem; }
+      .invitados-lado-chip { grid-column: 1; grid-row: 5; justify-self: start; }
     }
 
     .envio-add-card {
@@ -576,6 +569,24 @@
       font-size: .85rem; cursor: pointer; white-space: nowrap;
       transition: background .2s;
     }
+
+    /* ── Niños (en el formulario de añadir) ── */
+    .ninos-add-section { margin-top: .75rem; }
+    .ninos-add-list { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .5rem; }
+    .nino-add-row { display: flex; gap: .5rem; align-items: center; }
+    .nino-add-row .envio-inp { min-width: 100px; }
+    .nino-add-row .envio-inp--edad { flex: 0 0 90px; min-width: 0; }
+    .btn-nino-remove {
+      background: none; border: none; color: #ddd; font-size: 1rem;
+      cursor: pointer; padding: 0 .2rem; line-height: 1; transition: color .15s;
+    }
+    .btn-nino-remove:hover { color: #c0392b; }
+    .btn-nino-add {
+      padding: .4rem .8rem; background: none; border: 1.5px dashed var(--border);
+      border-radius: 8px; font-family: var(--font-sans); font-size: .78rem;
+      color: var(--text-muted); cursor: pointer; transition: all .2s;
+    }
+    .btn-nino-add:hover { border-color: var(--rust); color: var(--rust); }
     .btn-envio-add:hover { background: var(--rust-light); }
 
     /* ── Responsive general ── */
@@ -849,60 +860,59 @@
       <!-- ══ TAB: INVITADOS LANZAROTE ══ -->
       <div id="tab-inv-lanzarote" hidden>
         <div class="invitados-list-block" data-list="lanzarote">
-          <p style="margin:0 0 1rem;color:var(--text-muted);font-size:.85rem">Boda civil · Lanzarote</p>
+          <p style="margin:0 0 1rem;color:var(--text-muted);font-size:.85rem">Boda civil · Lanzarote · lista definitiva</p>
 
           <div class="envios-stats">
             <div class="envios-stat">
-              <div class="envios-stat__num sent" data-stat="sent">—</div>
-              <div class="envios-stat__label">Enviadas</div>
-            </div>
-            <div class="envios-stat">
-              <div class="envios-stat__num conf" data-stat="confirmed">—</div>
-              <div class="envios-stat__label">Confirmadas</div>
-            </div>
-            <div class="envios-stat">
               <div class="envios-stat__num" data-stat="total">—</div>
-              <div class="envios-stat__label">Total invitados</div>
+              <div class="envios-stat__label">Grupos</div>
             </div>
             <div class="envios-stat">
-              <div class="envios-stat__num pct" data-stat="pct">—</div>
-              <div class="envios-stat__label">Completado</div>
+              <div class="envios-stat__num sent" data-stat="adultos">—</div>
+              <div class="envios-stat__label">Adultos</div>
             </div>
-          </div>
-
-          <div class="progress-envios">
-            <div class="progress-envios__bar" data-bar style="width:0%"></div>
+            <div class="envios-stat">
+              <div class="envios-stat__num conf" data-stat="ninos">—</div>
+              <div class="envios-stat__label">Niños</div>
+            </div>
+            <div class="envios-stat">
+              <div class="envios-stat__num" data-stat="personas">—</div>
+              <div class="envios-stat__label">Total personas</div>
+            </div>
           </div>
 
           <!-- Formulario añadir -->
           <div class="envio-add-card">
             <div class="envio-add-row">
               <input class="envio-inp" type="text" data-field="nombre" placeholder="Nombre completo" />
+              <input class="envio-inp" type="text" data-field="acompanante" placeholder="Acompañante (opcional)" />
               <input class="envio-inp" type="text" data-field="nota"   placeholder="Relación (ej. prima, amiga…)" />
               <div class="envio-lado-btns">
                 <button class="envio-lado-btn active" data-lado="lissette">💚 Lissette</button>
                 <button class="envio-lado-btn"        data-lado="cesar">💜 Cesar</button>
               </div>
-              <button class="btn-envio-add" data-action="add">＋ Añadir</button>
             </div>
+            <div class="ninos-add-section">
+              <div class="ninos-add-list" data-role="ninos-add-list"></div>
+              <button class="btn-nino-add" data-action="add-nino" type="button">＋ Añadir niño</button>
+            </div>
+            <button class="btn-envio-add" data-action="add" style="margin-top:.75rem">＋ Añadir a la lista</button>
           </div>
 
           <div class="envios-filters" style="margin-top:.5rem">
             <button class="filter-btn active" data-efilter="all">Todos</button>
-            <button class="filter-btn" data-efilter="pending">Pendientes</button>
-            <button class="filter-btn" data-efilter="sent">Enviadas</button>
-            <button class="filter-btn" data-efilter="confirmed">Confirmados</button>
             <button class="filter-btn" data-efilter="lissette">Lissette</button>
             <button class="filter-btn" data-efilter="cesar">Cesar</button>
+            <button class="filter-btn" data-efilter="con-ninos">Con niños</button>
           </div>
 
           <div class="invitados-table-card">
             <div class="invitados-table-header">
               <span>Nombre</span>
+              <span>Acompañante</span>
+              <span>Niños</span>
               <span>Relación</span>
               <span>Lado</span>
-              <span>Enviada</span>
-              <span>Confirmada</span>
               <span></span>
             </div>
             <div data-role="list"></div>
@@ -913,60 +923,59 @@
       <!-- ══ TAB: INVITADOS RD ══ -->
       <div id="tab-inv-rd" hidden>
         <div class="invitados-list-block" data-list="rd">
-          <p style="margin:0 0 1rem;color:var(--text-muted);font-size:.85rem">Ceremonia simbólica &amp; fiesta · República Dominicana</p>
+          <p style="margin:0 0 1rem;color:var(--text-muted);font-size:.85rem">Ceremonia simbólica &amp; fiesta · República Dominicana · lista definitiva</p>
 
           <div class="envios-stats">
             <div class="envios-stat">
-              <div class="envios-stat__num sent" data-stat="sent">—</div>
-              <div class="envios-stat__label">Enviadas</div>
-            </div>
-            <div class="envios-stat">
-              <div class="envios-stat__num conf" data-stat="confirmed">—</div>
-              <div class="envios-stat__label">Confirmadas</div>
-            </div>
-            <div class="envios-stat">
               <div class="envios-stat__num" data-stat="total">—</div>
-              <div class="envios-stat__label">Total invitados</div>
+              <div class="envios-stat__label">Grupos</div>
             </div>
             <div class="envios-stat">
-              <div class="envios-stat__num pct" data-stat="pct">—</div>
-              <div class="envios-stat__label">Completado</div>
+              <div class="envios-stat__num sent" data-stat="adultos">—</div>
+              <div class="envios-stat__label">Adultos</div>
             </div>
-          </div>
-
-          <div class="progress-envios">
-            <div class="progress-envios__bar" data-bar style="width:0%"></div>
+            <div class="envios-stat">
+              <div class="envios-stat__num conf" data-stat="ninos">—</div>
+              <div class="envios-stat__label">Niños</div>
+            </div>
+            <div class="envios-stat">
+              <div class="envios-stat__num" data-stat="personas">—</div>
+              <div class="envios-stat__label">Total personas</div>
+            </div>
           </div>
 
           <!-- Formulario añadir -->
           <div class="envio-add-card">
             <div class="envio-add-row">
               <input class="envio-inp" type="text" data-field="nombre" placeholder="Nombre completo" />
+              <input class="envio-inp" type="text" data-field="acompanante" placeholder="Acompañante (opcional)" />
               <input class="envio-inp" type="text" data-field="nota"   placeholder="Relación (ej. prima, amiga…)" />
               <div class="envio-lado-btns">
                 <button class="envio-lado-btn active" data-lado="lissette">💚 Lissette</button>
                 <button class="envio-lado-btn"        data-lado="cesar">💜 Cesar</button>
               </div>
-              <button class="btn-envio-add" data-action="add">＋ Añadir</button>
             </div>
+            <div class="ninos-add-section">
+              <div class="ninos-add-list" data-role="ninos-add-list"></div>
+              <button class="btn-nino-add" data-action="add-nino" type="button">＋ Añadir niño</button>
+            </div>
+            <button class="btn-envio-add" data-action="add" style="margin-top:.75rem">＋ Añadir a la lista</button>
           </div>
 
           <div class="envios-filters" style="margin-top:.5rem">
             <button class="filter-btn active" data-efilter="all">Todos</button>
-            <button class="filter-btn" data-efilter="pending">Pendientes</button>
-            <button class="filter-btn" data-efilter="sent">Enviadas</button>
-            <button class="filter-btn" data-efilter="confirmed">Confirmados</button>
             <button class="filter-btn" data-efilter="lissette">Lissette</button>
             <button class="filter-btn" data-efilter="cesar">Cesar</button>
+            <button class="filter-btn" data-efilter="con-ninos">Con niños</button>
           </div>
 
           <div class="invitados-table-card">
             <div class="invitados-table-header">
               <span>Nombre</span>
+              <span>Acompañante</span>
+              <span>Niños</span>
               <span>Relación</span>
               <span>Lado</span>
-              <span>Enviada</span>
-              <span>Confirmada</span>
               <span></span>
             </div>
             <div data-role="list"></div>
@@ -1119,10 +1128,39 @@
         });
       });
 
-      // Añadir persona
-      const addBtn  = root.querySelector('[data-action="add"]');
-      const nomInp  = root.querySelector('[data-field="nombre"]');
-      const notaInp = root.querySelector('[data-field="nota"]');
+      // Niños del grupo que se está añadiendo
+      let ninosDraft = [];
+      const ninosAddList = root.querySelector('[data-role="ninos-add-list"]');
+
+      function renderNinosDraft() {
+        ninosAddList.innerHTML = ninosDraft.map((n, i) => `
+          <div class="nino-add-row" data-i="${i}">
+            <input class="envio-inp" type="text" placeholder="Nombre del niño" value="${n.nombre.replace(/"/g, '&quot;')}" data-nino-field="nombre" />
+            <input class="envio-inp envio-inp--edad" type="text" placeholder="Edad" value="${n.edad.replace(/"/g, '&quot;')}" data-nino-field="edad" />
+            <button type="button" class="btn-nino-remove" title="Quitar">✕</button>
+          </div>`).join('');
+
+        ninosAddList.querySelectorAll('.nino-add-row').forEach(row => {
+          const i = Number(row.dataset.i);
+          row.querySelector('[data-nino-field="nombre"]').addEventListener('input', e => { ninosDraft[i].nombre = e.target.value; });
+          row.querySelector('[data-nino-field="edad"]').addEventListener('input', e => { ninosDraft[i].edad = e.target.value; });
+          row.querySelector('.btn-nino-remove').addEventListener('click', () => {
+            ninosDraft.splice(i, 1);
+            renderNinosDraft();
+          });
+        });
+      }
+
+      root.querySelector('[data-action="add-nino"]').addEventListener('click', () => {
+        ninosDraft.push({ nombre: '', edad: '' });
+        renderNinosDraft();
+      });
+
+      // Añadir grupo a la lista
+      const addBtn   = root.querySelector('[data-action="add"]');
+      const nomInp   = root.querySelector('[data-field="nombre"]');
+      const acompInp = root.querySelector('[data-field="acompanante"]');
+      const notaInp  = root.querySelector('[data-field="nota"]');
 
       async function addInvitado() {
         const nombre = nomInp.value.trim();
@@ -1131,43 +1169,31 @@
         addBtn.disabled = true;
         addBtn.textContent = 'Añadiendo…';
         try {
+          const ninos = ninosDraft
+            .map(n => ({ nombre: n.nombre.trim(), edad: n.edad.trim() }))
+            .filter(n => n.nombre);
           await addDoc(collection(db, state.collection), {
             nombre,
-            nota:            notaInp.value.trim(),
-            lado:            ladoSeleccionado,
-            enviado:         false,
-            fechaEnvio:      null,
-            confirmado:      false,
-            fechaConfirmado: null,
-            createdAt:       serverTimestamp(),
+            acompanante: acompInp.value.trim(),
+            nota:        notaInp.value.trim(),
+            lado:        ladoSeleccionado,
+            ninos,
+            createdAt:   serverTimestamp(),
           });
-          nomInp.value = ''; notaInp.value = '';
+          nomInp.value = ''; acompInp.value = ''; notaInp.value = '';
+          ninosDraft = [];
+          renderNinosDraft();
           nomInp.focus();
         } catch (e) {
           console.error('addDoc error:', e);
           alert('No se pudo añadir: ' + e.message);
         }
         addBtn.disabled = false;
-        addBtn.textContent = '＋ Añadir';
+        addBtn.textContent = '＋ Añadir a la lista';
       }
 
       addBtn.addEventListener('click', addInvitado);
-      nomInp.addEventListener('keydown',  e => { if (e.key === 'Enter') notaInp.focus(); });
-      notaInp.addEventListener('keydown', e => { if (e.key === 'Enter') addInvitado(); });
-    }
-
-    async function toggleEnviadoList(key, id, current) {
-      await updateDoc(doc(db, invLists[key].collection, id), {
-        enviado:    !current,
-        fechaEnvio: !current ? serverTimestamp() : null,
-      });
-    }
-
-    async function toggleConfirmadoList(key, id, current) {
-      await updateDoc(doc(db, invLists[key].collection, id), {
-        confirmado:      !current,
-        fechaConfirmado: !current ? serverTimestamp() : null,
-      });
+      nomInp.addEventListener('keydown',  e => { if (e.key === 'Enter') acompInp.focus(); });
     }
 
     async function eliminarInvitadoList(key, id) {
@@ -1180,23 +1206,19 @@
       const root  = document.querySelector(`.invitados-list-block[data-list="${key}"]`);
       const all   = state.data;
 
-      const total     = all.length;
-      const sent      = all.filter(i => i.enviado).length;
-      const confirmed = all.filter(i => i.confirmado).length;
-      const pct       = total ? Math.round(sent / total * 100) : 0;
+      const total   = all.length;
+      const ninos   = all.reduce((sum, i) => sum + (i.ninos?.length || 0), 0);
+      const adultos = all.reduce((sum, i) => sum + 1 + (i.acompanante ? 1 : 0), 0);
 
-      root.querySelector('[data-stat="sent"]').textContent      = sent;
-      root.querySelector('[data-stat="confirmed"]').textContent = confirmed;
-      root.querySelector('[data-stat="total"]').textContent     = total;
-      root.querySelector('[data-stat="pct"]').textContent       = pct + '%';
-      root.querySelector('[data-bar]').style.width               = pct + '%';
+      root.querySelector('[data-stat="total"]').textContent    = total;
+      root.querySelector('[data-stat="adultos"]').textContent  = adultos;
+      root.querySelector('[data-stat="ninos"]').textContent    = ninos;
+      root.querySelector('[data-stat="personas"]').textContent = adultos + ninos;
 
       let filtered = all;
-      if (state.filter === 'pending')   filtered = all.filter(i => !i.enviado);
-      if (state.filter === 'sent')      filtered = all.filter(i =>  i.enviado);
-      if (state.filter === 'confirmed') filtered = all.filter(i =>  i.confirmado);
       if (state.filter === 'lissette')  filtered = all.filter(i => i.lado === 'lissette');
       if (state.filter === 'cesar')     filtered = all.filter(i => i.lado === 'cesar');
+      if (state.filter === 'con-ninos') filtered = all.filter(i => i.ninos?.length);
 
       const sorted = [...filtered].sort((a, b) =>
         a.lado === b.lado ? a.nombre.localeCompare(b.nombre) : a.lado.localeCompare(b.lado)
@@ -1206,12 +1228,15 @@
       container.innerHTML = sorted.map(inv => {
         const ladoLabel = inv.lado === 'lissette' ? 'Lissette' : 'Cesar';
         const ladoClass = inv.lado === 'lissette' ? 'invitados-lado-chip--lissette' : 'invitados-lado-chip--cesar';
-        return `<div class="invitados-row ${inv.enviado ? 'sent' : ''} ${inv.confirmado ? 'confirmed' : ''}" data-id="${inv.id}">
+        const ninosHtml = inv.ninos?.length
+          ? `<div class="ninos-chips">${inv.ninos.map(n => `<span class="nino-chip">${n.nombre}${n.edad ? ` (${n.edad})` : ''}</span>`).join('')}</div>`
+          : '—';
+        return `<div class="invitados-row" data-id="${inv.id}">
           <div class="envio-nombre">${inv.nombre}</div>
+          <div class="envio-nota">${inv.acompanante || '—'}</div>
+          <div>${ninosHtml}</div>
           <div class="envio-nota">${inv.nota || '—'}</div>
           <span class="invitados-lado-chip ${ladoClass}">${ladoLabel}</span>
-          <input type="checkbox" class="invitados-cb envio-check" ${inv.enviado ? 'checked' : ''} />
-          <input type="checkbox" class="invitados-cb confirm-check" ${inv.confirmado ? 'checked' : ''} />
           <button class="envio-del" title="Eliminar">✕</button>
         </div>`;
       }).join('');
@@ -1221,12 +1246,8 @@
       }
 
       container.querySelectorAll('.invitados-row').forEach(row => {
-        const cb        = row.querySelector('.envio-check');
-        const confirmCb = row.querySelector('.confirm-check');
-        const del       = row.querySelector('.envio-del');
-        const inv       = all.find(i => i.id === row.dataset.id);
-        cb.addEventListener('change', () => toggleEnviadoList(key, inv.id, inv.enviado));
-        confirmCb.addEventListener('change', () => toggleConfirmadoList(key, inv.id, inv.confirmado));
+        const del = row.querySelector('.envio-del');
+        const inv = all.find(i => i.id === row.dataset.id);
         del.addEventListener('click', e => { e.stopPropagation(); eliminarInvitadoList(key, inv.id); });
       });
     }
