@@ -504,6 +504,26 @@
     .invitados-row:last-child { border-bottom: none; }
     .invitados-row:hover { background: #fdf6f2; }
     .invitados-row--novio { background: #fdf8f3; border-left: 3px solid var(--peach); }
+    .invitados-row--editing {
+      display: block; padding: 1rem 1.25rem;
+      background: #fffbf9; border-left: 3px solid var(--rust);
+      border-bottom: 1px solid var(--border);
+      animation: fadeIn .2s ease both;
+    }
+    .invitados-edit-grid {
+      display: grid; grid-template-columns: 1.3fr 1.1fr 1fr 110px;
+      gap: .6rem; align-items: end; margin-bottom: .75rem;
+    }
+    @media (max-width: 700px) { .invitados-edit-grid { grid-template-columns: 1fr 1fr; } }
+    .invitados-edit-grid label {
+      display: flex; flex-direction: column; gap: .25rem;
+      font-size: .68rem; text-transform: uppercase;
+      letter-spacing: .07em; color: var(--text-muted);
+    }
+    .invitados-edit-ninos-label {
+      font-size: .68rem; text-transform: uppercase; letter-spacing: .07em;
+      color: var(--text-muted); display: block; margin-bottom: .4rem;
+    }
 
     .invitados-lado-chip {
       font-size: .72rem; padding: .15rem .55rem; border-radius: 12px;
@@ -536,7 +556,7 @@
         row-gap: .25rem;
       }
       .envio-nombre { grid-column: 1; grid-row: 1; }
-      .envio-del    { grid-column: 2; grid-row: 1; }
+      .row-actions  { grid-column: 2; grid-row: 1; }
       .invitados-row > :nth-child(2),
       .invitados-row > :nth-child(3),
       .invitados-row > :nth-child(4) { grid-column: 1 / 3; font-size: .78rem; }
@@ -1077,9 +1097,24 @@
        LISTAS DE INVITADOS (Lanzarote / RD)
     ═══════════════════════════════════════════ */
     const invLists = {
-      lanzarote: { collection: 'invitados_lanzarote', data: [], loaded: false, filter: 'all' },
-      rd:        { collection: 'invitados_rd',        data: [], loaded: false, filter: 'all' },
+      lanzarote: { collection: 'invitados_lanzarote', data: [], loaded: false, filter: 'all', editingId: null, editNinos: [] },
+      rd:        { collection: 'invitados_rd',        data: [], loaded: false, filter: 'all', editingId: null, editNinos: [] },
     };
+
+    function renderNinosEditor(containerEl, draft, rerender) {
+      containerEl.innerHTML = draft.map((n, i) => `
+        <div class="nino-add-row" data-i="${i}">
+          <input class="envio-inp" type="text" placeholder="Nombre del niño" value="${esc(n.nombre)}" data-nino-field="nombre" />
+          <input class="envio-inp envio-inp--edad" type="text" placeholder="Edad" value="${esc(n.edad)}" data-nino-field="edad" />
+          <button type="button" class="btn-nino-remove" title="Quitar">✕</button>
+        </div>`).join('');
+      containerEl.querySelectorAll('.nino-add-row').forEach(row => {
+        const i = Number(row.dataset.i);
+        row.querySelector('[data-nino-field="nombre"]').addEventListener('input', e => { draft[i].nombre = e.target.value; });
+        row.querySelector('[data-nino-field="edad"]').addEventListener('input', e => { draft[i].edad = e.target.value; });
+        row.querySelector('.btn-nino-remove').addEventListener('click', () => { draft.splice(i, 1); rerender(); });
+      });
+    }
 
     function initInvitadosTab(key) {
       const state = invLists[key];
@@ -1134,22 +1169,7 @@
       const ninosAddList = root.querySelector('[data-role="ninos-add-list"]');
 
       function renderNinosDraft() {
-        ninosAddList.innerHTML = ninosDraft.map((n, i) => `
-          <div class="nino-add-row" data-i="${i}">
-            <input class="envio-inp" type="text" placeholder="Nombre del niño" value="${n.nombre.replace(/"/g, '&quot;')}" data-nino-field="nombre" />
-            <input class="envio-inp envio-inp--edad" type="text" placeholder="Edad" value="${n.edad.replace(/"/g, '&quot;')}" data-nino-field="edad" />
-            <button type="button" class="btn-nino-remove" title="Quitar">✕</button>
-          </div>`).join('');
-
-        ninosAddList.querySelectorAll('.nino-add-row').forEach(row => {
-          const i = Number(row.dataset.i);
-          row.querySelector('[data-nino-field="nombre"]').addEventListener('input', e => { ninosDraft[i].nombre = e.target.value; });
-          row.querySelector('[data-nino-field="edad"]').addEventListener('input', e => { ninosDraft[i].edad = e.target.value; });
-          row.querySelector('.btn-nino-remove').addEventListener('click', () => {
-            ninosDraft.splice(i, 1);
-            renderNinosDraft();
-          });
-        });
+        renderNinosEditor(ninosAddList, ninosDraft, renderNinosDraft);
       }
 
       root.querySelector('[data-action="add-nino"]').addEventListener('click', () => {
@@ -1202,6 +1222,33 @@
       await deleteDoc(doc(db, invLists[key].collection, id));
     }
 
+    function makeInvitadoEditRow(key, inv) {
+      const state = invLists[key];
+      return `
+      <div class="invitados-row--editing" data-id="${inv.id}">
+        <div class="invitados-edit-grid">
+          <label>Nombre<input class="edit-input" data-edit-field="nombre" value="${esc(inv.nombre)}" /></label>
+          <label>Acompañante<input class="edit-input" data-edit-field="acompanante" value="${esc(inv.acompanante || '')}" /></label>
+          <label>Relación<input class="edit-input" data-edit-field="nota" value="${esc(inv.nota || '')}" /></label>
+          <label>Lado
+            <select class="edit-select" data-edit-field="lado">
+              <option value="lissette" ${inv.lado === 'lissette' ? 'selected' : ''}>💚 Lissette</option>
+              <option value="cesar"    ${inv.lado === 'cesar'    ? 'selected' : ''}>💜 Cesar</option>
+            </select>
+          </label>
+        </div>
+        <span class="invitados-edit-ninos-label">Niños</span>
+        <div class="ninos-add-section">
+          <div class="ninos-add-list" data-role="edit-ninos-list"></div>
+          <button type="button" class="btn-nino-add" data-action="add-nino-edit">＋ Añadir niño</button>
+        </div>
+        <div class="edit-actions" style="margin-top:.75rem">
+          <button class="btn-cancel-edit" data-action="cancel-edit">Cancelar</button>
+          <button class="btn-save-edit" data-action="save-edit" data-id="${inv.id}">Guardar cambios</button>
+        </div>
+      </div>`;
+    }
+
     function renderInvitados(key) {
       const state = invLists[key];
       const root  = document.querySelector(`.invitados-list-block[data-list="${key}"]`);
@@ -1228,6 +1275,8 @@
 
       const container = root.querySelector('[data-role="list"]');
       container.innerHTML = sorted.map(inv => {
+        if (inv.id === state.editingId) return makeInvitadoEditRow(key, inv);
+
         const ladoLabel = inv.lado === 'lissette' ? 'Lissette' : 'Cesar';
         const ladoClass = inv.lado === 'lissette' ? 'invitados-lado-chip--lissette' : 'invitados-lado-chip--cesar';
         const ninosHtml = inv.ninos?.length
@@ -1239,7 +1288,10 @@
           <div>${ninosHtml}</div>
           <div class="envio-nota">${inv.nota || '—'}</div>
           <span class="invitados-lado-chip ${ladoClass}">${ladoLabel}</span>
-          <button class="envio-del" title="Eliminar">✕</button>
+          <div class="row-actions">
+            <button class="btn-edit" title="Editar">✎</button>
+            <button class="envio-del" title="Eliminar">✕</button>
+          </div>
         </div>`;
       }).join('');
 
@@ -1248,9 +1300,59 @@
       }
 
       container.querySelectorAll('.invitados-row').forEach(row => {
-        const del = row.querySelector('.envio-del');
-        const inv = all.find(i => i.id === row.dataset.id);
+        const del  = row.querySelector('.envio-del');
+        const edit = row.querySelector('.btn-edit');
+        const inv  = all.find(i => i.id === row.dataset.id);
         del.addEventListener('click', e => { e.stopPropagation(); eliminarInvitadoList(key, inv.id); });
+        edit.addEventListener('click', e => {
+          e.stopPropagation();
+          state.editingId = inv.id;
+          state.editNinos = (inv.ninos || []).map(n => ({ nombre: n.nombre, edad: n.edad }));
+          renderInvitados(key);
+        });
+      });
+
+      container.querySelectorAll('.invitados-row--editing').forEach(row => {
+        const id  = row.dataset.id;
+        const inv = all.find(i => i.id === id);
+
+        const ninosListEl = row.querySelector('[data-role="edit-ninos-list"]');
+        const refreshNinos = () => renderNinosEditor(ninosListEl, state.editNinos, refreshNinos);
+        refreshNinos();
+
+        row.querySelector('[data-action="add-nino-edit"]').addEventListener('click', () => {
+          state.editNinos.push({ nombre: '', edad: '' });
+          refreshNinos();
+        });
+
+        row.querySelector('[data-action="cancel-edit"]').addEventListener('click', () => {
+          state.editingId = null;
+          state.editNinos = [];
+          renderInvitados(key);
+        });
+
+        row.querySelector('[data-action="save-edit"]').addEventListener('click', async btnEvent => {
+          const btn = btnEvent.currentTarget;
+          const nombre      = row.querySelector('[data-edit-field="nombre"]').value.trim();
+          const acompanante = row.querySelector('[data-edit-field="acompanante"]').value.trim();
+          const nota        = row.querySelector('[data-edit-field="nota"]').value.trim();
+          const lado         = row.querySelector('[data-edit-field="lado"]').value;
+          if (!nombre) { alert('El nombre no puede quedar vacío.'); return; }
+          const ninos = state.editNinos
+            .map(n => ({ nombre: n.nombre.trim(), edad: n.edad.trim() }))
+            .filter(n => n.nombre);
+          btn.disabled = true; btn.textContent = 'Guardando…';
+          try {
+            await updateDoc(doc(db, state.collection, id), { nombre, acompanante, nota, lado, ninos });
+            state.editingId = null;
+            state.editNinos = [];
+            renderInvitados(key);
+          } catch (e) {
+            console.error('updateDoc error:', e);
+            alert('No se pudo guardar: ' + e.message);
+            btn.disabled = false; btn.textContent = 'Guardar cambios';
+          }
+        });
       });
     }
 
