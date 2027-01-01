@@ -540,7 +540,8 @@
     .tarea-body { flex: 1; min-width: 0; }
     .tarea-desc { font-weight: 600; font-size: .92rem; white-space: pre-wrap; }
     .tarea-card--done .tarea-desc { text-decoration: line-through; color: var(--text-muted); }
-    .tarea-notas { font-size: .82rem; color: var(--text-muted); margin-top: .3rem; white-space: pre-wrap; }
+    .tarea-descripcion { font-size: .85rem; color: var(--text); margin-top: .25rem; white-space: pre-wrap; }
+    .tarea-notas { font-size: .82rem; color: var(--text-muted); margin-top: .3rem; white-space: pre-wrap; font-style: italic; }
     .tarea-actions { flex-shrink: 0; }
     .tarea-edit-card {
       background: #fffbf9; border: 1px solid var(--border); border-left: 3px solid var(--rust);
@@ -1049,8 +1050,9 @@
         <!-- Formulario añadir -->
         <div class="envio-add-card">
           <div class="envio-add-row" style="flex-direction:column;align-items:stretch">
-            <textarea class="envio-inp tarea-textarea" id="tarea-descripcion" rows="2" placeholder="Descripción de la tarea (ej. Confirmar menú con catering)"></textarea>
-            <textarea class="envio-inp tarea-textarea" id="tarea-notas" rows="2" placeholder="Notas (opcional)"></textarea>
+            <input class="envio-inp" type="text" id="tarea-titulo" placeholder="Título (ej. Catering)" />
+            <textarea class="envio-inp tarea-textarea" id="tarea-descripcion" rows="2" placeholder="Descripción (ej. Confirmar menú con catering)"></textarea>
+            <textarea class="envio-inp tarea-textarea" id="tarea-notas" rows="2" placeholder="Nota (opcional)"></textarea>
           </div>
           <button class="btn-envio-add" data-action="add-tarea" style="margin-top:.75rem">＋ Añadir tarea</button>
         </div>
@@ -1455,25 +1457,27 @@
         });
       });
 
+      const tituloInp  = document.getElementById('tarea-titulo');
       const descInp    = document.getElementById('tarea-descripcion');
       const notasInp   = document.getElementById('tarea-notas');
       const addBtn     = document.querySelector('[data-action="add-tarea"]');
 
       addBtn.addEventListener('click', async () => {
-        const descripcion = descInp.value.trim();
-        if (!descripcion) { descInp.focus(); descInp.style.borderColor = 'var(--rust)'; return; }
-        descInp.style.borderColor = '';
+        const titulo = tituloInp.value.trim();
+        if (!titulo) { tituloInp.focus(); tituloInp.style.borderColor = 'var(--rust)'; return; }
+        tituloInp.style.borderColor = '';
         addBtn.disabled = true;
         addBtn.textContent = 'Añadiendo…';
         try {
           await addDoc(collection(db, 'tareas'), {
-            descripcion,
+            titulo,
+            descripcion: descInp.value.trim(),
             notas: notasInp.value.trim(),
             hecho: false,
             createdAt: serverTimestamp(),
           });
-          descInp.value = ''; notasInp.value = '';
-          descInp.focus();
+          tituloInp.value = ''; descInp.value = ''; notasInp.value = '';
+          tituloInp.focus();
         } catch (e) {
           console.error('addDoc tarea error:', e);
           alert('No se pudo añadir: ' + e.message);
@@ -1495,8 +1499,9 @@
     function makeTareaEditRow(t) {
       return `
       <div class="tarea-edit-card" data-id="${t.id}">
-        <textarea class="envio-inp tarea-textarea" rows="2" data-edit-field="descripcion">${esc(t.descripcion)}</textarea>
-        <textarea class="envio-inp tarea-textarea" rows="2" data-edit-field="notas" placeholder="Notas (opcional)">${esc(t.notas || '')}</textarea>
+        <input class="envio-inp" type="text" data-edit-field="titulo" value="${esc(t.titulo || '')}" placeholder="Título" />
+        <textarea class="envio-inp tarea-textarea" rows="2" data-edit-field="descripcion" placeholder="Descripción">${esc(t.descripcion || '')}</textarea>
+        <textarea class="envio-inp tarea-textarea" rows="2" data-edit-field="notas" placeholder="Nota (opcional)">${esc(t.notas || '')}</textarea>
         <div class="edit-actions" style="margin-top:.75rem">
           <button class="btn-cancel-edit" data-action="cancel-edit-tarea">Cancelar</button>
           <button class="btn-save-edit" data-action="save-edit-tarea" data-id="${t.id}">Guardar cambios</button>
@@ -1533,7 +1538,8 @@
         <div class="tarea-card ${t.hecho ? 'tarea-card--done' : ''}" data-id="${t.id}">
           <input type="checkbox" class="tarea-check" ${t.hecho ? 'checked' : ''} title="Marcar como hecha" />
           <div class="tarea-body">
-            <div class="tarea-desc">${esc(t.descripcion)}</div>
+            <div class="tarea-desc">${esc(t.titulo || '')}</div>
+            ${t.descripcion ? `<div class="tarea-descripcion">${esc(t.descripcion)}</div>` : ''}
             ${t.notas ? `<div class="tarea-notas">${esc(t.notas)}</div>` : ''}
           </div>
           <div class="row-actions tarea-actions">
@@ -1561,12 +1567,13 @@
 
         card.querySelector('[data-action="save-edit-tarea"]').addEventListener('click', async btnEvent => {
           const btn = btnEvent.currentTarget;
+          const titulo      = card.querySelector('[data-edit-field="titulo"]').value.trim();
           const descripcion = card.querySelector('[data-edit-field="descripcion"]').value.trim();
           const notas       = card.querySelector('[data-edit-field="notas"]').value.trim();
-          if (!descripcion) { alert('La descripción no puede quedar vacía.'); return; }
+          if (!titulo) { alert('El título no puede quedar vacío.'); return; }
           btn.disabled = true; btn.textContent = 'Guardando…';
           try {
-            await updateDoc(doc(db, 'tareas', id), { descripcion, notas });
+            await updateDoc(doc(db, 'tareas', id), { titulo, descripcion, notas });
             tareaEditingId = null;
             renderTareas();
           } catch (e) {
