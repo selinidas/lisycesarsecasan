@@ -525,6 +525,28 @@
       color: var(--text-muted); display: block; margin-bottom: .4rem;
     }
 
+    /* ── Tareas pendientes ── */
+    .tarea-textarea {
+      width: 100%; font-family: inherit; resize: vertical; margin-bottom: .5rem;
+    }
+    .tareas-list { display: flex; flex-direction: column; gap: .6rem; }
+    .tarea-card {
+      display: flex; gap: .85rem; align-items: flex-start;
+      background: var(--off-white); border: 1px solid var(--border); border-radius: 12px;
+      padding: .9rem 1rem; animation: fadeIn .2s ease both;
+    }
+    .tarea-card--done { opacity: .6; }
+    .tarea-check { width: 19px; height: 19px; accent-color: var(--sage); margin-top: .15rem; flex-shrink: 0; cursor: pointer; }
+    .tarea-body { flex: 1; min-width: 0; }
+    .tarea-desc { font-weight: 600; font-size: .92rem; white-space: pre-wrap; }
+    .tarea-card--done .tarea-desc { text-decoration: line-through; color: var(--text-muted); }
+    .tarea-notas { font-size: .82rem; color: var(--text-muted); margin-top: .3rem; white-space: pre-wrap; }
+    .tarea-actions { flex-shrink: 0; }
+    .tarea-edit-card {
+      background: #fffbf9; border: 1px solid var(--border); border-left: 3px solid var(--rust);
+      border-radius: 12px; padding: 1rem; animation: fadeIn .2s ease both;
+    }
+
     .invitados-lado-chip {
       font-size: .72rem; padding: .15rem .55rem; border-radius: 12px;
       font-weight: 500; white-space: nowrap; display: inline-block;
@@ -655,6 +677,7 @@
         <button class="tab-btn" data-tab="inv-lanzarote">Invitados · Lanzarote</button>
         <button class="tab-btn" data-tab="inv-rd">Invitados · RD</button>
         <button class="tab-btn" data-tab="presupuesto">Presupuesto</button>
+        <button class="tab-btn" data-tab="tareas">Tareas pendientes</button>
       </div>
 
       <!-- ══ TAB: RSVP ══ -->
@@ -1004,6 +1027,43 @@
         </div>
       </div><!-- /#tab-inv-rd -->
 
+      <!-- ══ TAB: TAREAS PENDIENTES ══ -->
+      <div id="tab-tareas" hidden>
+        <p style="margin:0 0 1rem;color:var(--text-muted);font-size:.85rem">Lista de tareas pendientes para repartir</p>
+
+        <div class="envios-stats">
+          <div class="envios-stat">
+            <div class="envios-stat__num" data-stat="tareas-total">—</div>
+            <div class="envios-stat__label">Total</div>
+          </div>
+          <div class="envios-stat">
+            <div class="envios-stat__num sent" data-stat="tareas-pend">—</div>
+            <div class="envios-stat__label">Pendientes</div>
+          </div>
+          <div class="envios-stat">
+            <div class="envios-stat__num conf" data-stat="tareas-hechas">—</div>
+            <div class="envios-stat__label">Hechas</div>
+          </div>
+        </div>
+
+        <!-- Formulario añadir -->
+        <div class="envio-add-card">
+          <div class="envio-add-row" style="flex-direction:column;align-items:stretch">
+            <textarea class="envio-inp tarea-textarea" id="tarea-descripcion" rows="2" placeholder="Descripción de la tarea (ej. Confirmar menú con catering)"></textarea>
+            <textarea class="envio-inp tarea-textarea" id="tarea-notas" rows="2" placeholder="Notas (opcional)"></textarea>
+          </div>
+          <button class="btn-envio-add" data-action="add-tarea" style="margin-top:.75rem">＋ Añadir tarea</button>
+        </div>
+
+        <div class="envios-filters" style="margin-top:.5rem">
+          <button class="filter-btn active" data-tfilter="all">Todas</button>
+          <button class="filter-btn" data-tfilter="pendientes">Pendientes</button>
+          <button class="filter-btn" data-tfilter="hechas">Hechas</button>
+        </div>
+
+        <div id="tareas-list" class="tareas-list"></div>
+      </div><!-- /#tab-tareas -->
+
     </main>
   </div>
 
@@ -1014,7 +1074,6 @@
       getFirestore, collection, onSnapshot, query, orderBy,
       addDoc, deleteDoc, updateDoc, doc, serverTimestamp,
     } from 'https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js';
-
     const app = initializeApp({
       apiKey:            'AIzaSyATR-1uUqpJFZAG9OPOjxYas7DjvEEVRCo',
       authDomain:        'boda-cesar-lissette.firebaseapp.com',
@@ -1088,8 +1147,10 @@
         document.getElementById('tab-presupuesto').hidden  = target !== 'presupuesto';
         document.getElementById('tab-inv-lanzarote').hidden = target !== 'inv-lanzarote';
         document.getElementById('tab-inv-rd').hidden        = target !== 'inv-rd';
+        document.getElementById('tab-tareas').hidden        = target !== 'tareas';
         if (target === 'inv-lanzarote') initInvitadosTab('lanzarote');
         if (target === 'inv-rd')        initInvitadosTab('rd');
+        if (target === 'tareas')        initTareas();
       });
     });
 
@@ -1349,6 +1410,167 @@
             renderInvitados(key);
           } catch (e) {
             console.error('updateDoc error:', e);
+            alert('No se pudo guardar: ' + e.message);
+            btn.disabled = false; btn.textContent = 'Guardar cambios';
+          }
+        });
+      });
+    }
+
+    /* ═══════════════════════════════════════════
+       TAREAS PENDIENTES
+    ═══════════════════════════════════════════ */
+    let tareasData    = [];
+    let tareasLoaded  = false;
+    let tareasFilter  = 'all';
+    let tareaEditingId = null;
+
+    function initTareas() {
+      if (tareasLoaded) return;
+      tareasLoaded = true;
+
+      const listEl = document.getElementById('tareas-list');
+      listEl.innerHTML = '<p style="padding:1.5rem 0;color:var(--text-muted);font-size:.85rem">Cargando tareas…</p>';
+
+      onSnapshot(
+        collection(db, 'tareas'),
+        snap => {
+          tareasData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderTareas();
+        },
+        err => {
+          console.error('Error tareas:', err);
+          listEl.innerHTML = `<p style="padding:1rem;color:#c0392b;font-size:.85rem">
+            Error al cargar: ${err.message}<br>Comprueba las reglas de Firestore en Firebase Console.
+          </p>`;
+        }
+      );
+
+      document.querySelectorAll('[data-tfilter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-tfilter]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          tareasFilter = btn.dataset.tfilter;
+          renderTareas();
+        });
+      });
+
+      const descInp    = document.getElementById('tarea-descripcion');
+      const notasInp   = document.getElementById('tarea-notas');
+      const addBtn     = document.querySelector('[data-action="add-tarea"]');
+
+      addBtn.addEventListener('click', async () => {
+        const descripcion = descInp.value.trim();
+        if (!descripcion) { descInp.focus(); descInp.style.borderColor = 'var(--rust)'; return; }
+        descInp.style.borderColor = '';
+        addBtn.disabled = true;
+        addBtn.textContent = 'Añadiendo…';
+        try {
+          await addDoc(collection(db, 'tareas'), {
+            descripcion,
+            notas: notasInp.value.trim(),
+            hecho: false,
+            createdAt: serverTimestamp(),
+          });
+          descInp.value = ''; notasInp.value = '';
+          descInp.focus();
+        } catch (e) {
+          console.error('addDoc tarea error:', e);
+          alert('No se pudo añadir: ' + e.message);
+        }
+        addBtn.disabled = false;
+        addBtn.textContent = '＋ Añadir tarea';
+      });
+    }
+
+    async function toggleHechoTarea(id, current) {
+      await updateDoc(doc(db, 'tareas', id), { hecho: !current });
+    }
+
+    async function eliminarTarea(id) {
+      if (!confirm('¿Eliminar esta tarea?')) return;
+      await deleteDoc(doc(db, 'tareas', id));
+    }
+
+    function makeTareaEditRow(t) {
+      return `
+      <div class="tarea-edit-card" data-id="${t.id}">
+        <textarea class="envio-inp tarea-textarea" rows="2" data-edit-field="descripcion">${esc(t.descripcion)}</textarea>
+        <textarea class="envio-inp tarea-textarea" rows="2" data-edit-field="notas" placeholder="Notas (opcional)">${esc(t.notas || '')}</textarea>
+        <div class="edit-actions" style="margin-top:.75rem">
+          <button class="btn-cancel-edit" data-action="cancel-edit-tarea">Cancelar</button>
+          <button class="btn-save-edit" data-action="save-edit-tarea" data-id="${t.id}">Guardar cambios</button>
+        </div>
+      </div>`;
+    }
+
+    function renderTareas() {
+      const total      = tareasData.length;
+      const pendientes = tareasData.filter(t => !t.hecho).length;
+      const hechas     = total - pendientes;
+      document.querySelector('[data-stat="tareas-total"]').textContent  = total;
+      document.querySelector('[data-stat="tareas-pend"]').textContent   = pendientes;
+      document.querySelector('[data-stat="tareas-hechas"]').textContent = hechas;
+
+      let filtered = tareasData;
+      if (tareasFilter === 'pendientes') filtered = tareasData.filter(t => !t.hecho);
+      if (tareasFilter === 'hechas')     filtered = tareasData.filter(t => t.hecho);
+
+      const sorted = [...filtered].sort((a, b) => {
+        if (a.hecho !== b.hecho) return a.hecho ? 1 : -1;
+        return (a.createdAt?.toMillis?.() ?? 0) - (b.createdAt?.toMillis?.() ?? 0);
+      });
+
+      const list = document.getElementById('tareas-list');
+      if (!sorted.length) {
+        list.innerHTML = '<p style="padding:1.5rem 1.25rem;color:var(--text-muted);font-size:.85rem">Sin tareas.</p>';
+        return;
+      }
+
+      list.innerHTML = sorted.map(t => {
+        if (t.id === tareaEditingId) return makeTareaEditRow(t);
+        return `
+        <div class="tarea-card ${t.hecho ? 'tarea-card--done' : ''}" data-id="${t.id}">
+          <input type="checkbox" class="tarea-check" ${t.hecho ? 'checked' : ''} title="Marcar como hecha" />
+          <div class="tarea-body">
+            <div class="tarea-desc">${esc(t.descripcion)}</div>
+            ${t.notas ? `<div class="tarea-notas">${esc(t.notas)}</div>` : ''}
+          </div>
+          <div class="row-actions tarea-actions">
+            <button class="btn-edit" title="Editar">✎</button>
+            <button class="envio-del" title="Eliminar">✕</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      list.querySelectorAll('.tarea-card').forEach(card => {
+        const id = card.dataset.id;
+        const t  = tareasData.find(x => x.id === id);
+        card.querySelector('.tarea-check').addEventListener('change', () => toggleHechoTarea(id, t.hecho));
+        card.querySelector('.btn-edit').addEventListener('click', () => { tareaEditingId = id; renderTareas(); });
+        card.querySelector('.envio-del').addEventListener('click', () => eliminarTarea(id));
+      });
+
+      list.querySelectorAll('.tarea-edit-card').forEach(card => {
+        const id = card.dataset.id;
+
+        card.querySelector('[data-action="cancel-edit-tarea"]').addEventListener('click', () => {
+          tareaEditingId = null;
+          renderTareas();
+        });
+
+        card.querySelector('[data-action="save-edit-tarea"]').addEventListener('click', async btnEvent => {
+          const btn = btnEvent.currentTarget;
+          const descripcion = card.querySelector('[data-edit-field="descripcion"]').value.trim();
+          const notas       = card.querySelector('[data-edit-field="notas"]').value.trim();
+          if (!descripcion) { alert('La descripción no puede quedar vacía.'); return; }
+          btn.disabled = true; btn.textContent = 'Guardando…';
+          try {
+            await updateDoc(doc(db, 'tareas', id), { descripcion, notas });
+            tareaEditingId = null;
+            renderTareas();
+          } catch (e) {
+            console.error('updateDoc tarea error:', e);
             alert('No se pudo guardar: ' + e.message);
             btn.disabled = false; btn.textContent = 'Guardar cambios';
           }
